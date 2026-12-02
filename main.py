@@ -25,7 +25,8 @@ def charger_taches():
             data = json.load(f)
         if isinstance(data, dict):
             taches = data.get("taches", [])
-            compteur_id = data.get("compteur_id", 1)
+            max_id = max((t.get("id", 0) for t in taches if isinstance(t, dict)), default=0)
+            compteur_id = max(data.get("compteur_id", 1), max_id + 1)
         elif isinstance(data, list):
             taches = data
             max_id = max((t.get("id", 0) for t in taches if isinstance(t, dict)), default=0)
@@ -123,6 +124,39 @@ def afficher_taches():
     return True
 
 
+def modifier_tache():
+    print("\n--- MODIFICATION D'UNE TÂCHE ---")
+    if not taches:
+        print("Aucune tâche à modifier.")
+        return
+
+    afficher_taches()
+    id_cible = saisir_entier("Entrez l'ID de la tâche à modifier : ")
+    tache_trouvee = trouver_tache_par_id(id_cible)
+
+    if tache_trouvee is None:
+        print(f"Erreur : Aucune tâche trouvée avec l'ID {id_cible}.")
+        return
+
+    nouveau_titre = input(f"Nouveau titre (actuel : '{tache_trouvee['titre']}', Entrée pour garder) : ").strip()
+    if nouveau_titre:
+        tache_trouvee["titre"] = nouveau_titre
+
+    nouvelle_desc = input(f"Nouvelle description (actuelle : '{tache_trouvee['description']}', Entrée pour garder) : ").strip()
+    if nouvelle_desc:
+        tache_trouvee["description"] = nouvelle_desc
+
+    changer_prio = input("Voulez-vous modifier la priorité ? (o/n) : ").strip().lower()
+    if changer_prio in ("o", "oui"):
+        print("Priorité : 1. Basse | 2. Moyenne | 3. Haute")
+        choix_prio = saisir_entier("Choisissez la priorité (1-3) : ")
+        priorites = {1: "Basse", 2: "Moyenne", 3: "Haute"}
+        tache_trouvee["priorite"] = priorites.get(choix_prio, tache_trouvee["priorite"])
+
+    sauvegarder_taches()
+    print(f"Succès : Tâche (ID : {tache_trouvee['id']}) mise à jour.")
+
+
 def supprimer_tache():
     print("\n--- SUPPRESSION D'UNE TÂCHE ---")
     if not afficher_taches():
@@ -170,8 +204,9 @@ def afficher_menu():
     print("1. Ajouter une tâche")
     print("2. Afficher les tâches")
     print("3. Rechercher une tâche")
-    print("4. Supprimer une tâche")
-    print("5. Marquer comme terminée")
+    print("4. Modifier une tâche")
+    print("5. Supprimer une tâche")
+    print("6. Marquer comme terminée")
     print("0. Quitter")
     print("==================================")
 
@@ -191,8 +226,10 @@ def main():
         elif choix == 3:
             rechercher_tache()
         elif choix == 4:
-            supprimer_tache()
+            modifier_tache()
         elif choix == 5:
+            supprimer_tache()
+        elif choix == 6:
             marquer_terminee()
         elif choix == 0:
             sauvegarder_taches()
